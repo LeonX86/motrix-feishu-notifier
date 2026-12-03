@@ -1,7 +1,7 @@
 import { hooks, http, config, log } from 'motrix:plugin-api'
 
 const PLUGIN_NAME = '飞书下载通知'
-const PLUGIN_VERSION = '0.5.0'
+const PLUGIN_VERSION = '0.6.0'
 const FEISHU_HOSTS = ['open.feishu.cn', 'open.larksuite.com']
 
 log.info('飞书插件已加载', { plugin: PLUGIN_VERSION })
@@ -60,24 +60,68 @@ function versionLine(): string {
   return `来自插件 ${PLUGIN_NAME} v${PLUGIN_VERSION}`
 }
 
-function buildText(ctx: any, utcOffset: number): string {
-  const task = ctx.task || {}
-  const name = String(task.name || task.filename || '未命名任务')
+function taskName(task: any): string {
+  return String(task.name || task.filename || '未命名任务')
     .replace(/\s+/g, ' ')
     .slice(0, 200)
-  const path = String(ctx.filePath || task.filePath || task.saveDir || '未知').slice(
-    0,
-    500
-  )
+}
+
+function taskPath(ctx: any): string {
+  const task = ctx.task || {}
+  return String(ctx.filePath || task.filePath || task.saveDir || '未知').slice(0, 500)
+}
+
+function buildText(ctx: any, utcOffset: number): string {
+  const task = ctx.task || {}
 
   return [
     '✅ Motrix 下载完成',
-    `任务：${name}`,
+    `任务：${taskName(task)}`,
     `大小：${formatBytes(task.totalBytes || task.sizeWhenDone)}`,
     `完成时间：${formatTime(task.finishedAt, utcOffset)}`,
-    `位置：${path}`,
+    `位置：${taskPath(ctx)}`,
     versionLine(),
   ].join('\n')
+}
+
+function formatProgress(task: any): string {
+  const downloaded = Number(task.downloadedBytes)
+  if (!Number.isFinite(downloaded) || downloaded <= 0) return ''
+
+  const total = Number(task.totalBytes || task.sizeWhenDone)
+  if (!Number.isFinite(total) || total <= 0) return formatBytes(downloaded)
+
+  const percent = Math.min(100, (downloaded / total) * 100)
+  return `${formatBytes(downloaded)} / ${formatBytes(total)}（${percent.toFixed(1)}%）`
+}
+
+function buildErrorText(ctx: any, utcOffset: number): string {
+  const task = ctx.task || {}
+  const error = ctx.error || task.error || {}
+  const code = String(error.code || '').trim()
+  const message =
+    String(error.message || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 300) || '未知错误'
+  const errorLine = code ? `[${code}] ${message}` : message
+
+  const lines = [
+    '❌ Motrix 下载失败',
+    `任务：${taskName(task)}`,
+    `错误：${errorLine}`,
+  ]
+
+  const progress = formatProgress(task)
+  if (progress) lines.push(`进度：${progress}`)
+
+  lines.push(
+    `时间：${formatTime(ctx.delivery?.occurredAt || task.updatedAt, utcOffset)}`,
+    `位置：${taskPath(ctx)}`,
+    versionLine()
+  )
+
+  return lines.join('\n')
 }
 
 async function sendText(text: string): Promise<void> {
@@ -132,6 +176,24 @@ hooks.afterComplete(async (ctx: any) => {
     })
   } catch (error: any) {
     log.error('飞书通知发送失败', {
+      task: ctx.taskId,
+      plugin: PLUGIN_VERSION,
+      error: String(error?.message || error),
+    })
+    throw error
+  }
+})
+
+hooks.onError(async (ctx: any) => {
+  try {
+    const utcOffset = await getUtcOffset()
+    await sendText(buildErrorText(ctx, utcOffset))
+    log.info('飞书失败通知已发送', {
+      task: ctx.taskId,
+      plugin: PLUGIN_VERSION,
+    })
+  } catch (error: any) {
+    log.error('飞书失败通知发送失败', {
       task: ctx.taskId,
       plugin: PLUGIN_VERSION,
       error: String(error?.message || error),

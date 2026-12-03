@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-03
+
+- Sends a Feishu/Lark group bot message when a download fails, including the
+  error code/message, progress, time, and save location.
+- Refactors shared task name/path formatting between completion and failure
+  messages.
+
 ## 0.5.0 - 2026-11-22
 
 - Initial public release.

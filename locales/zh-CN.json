@@ -1,6 +1,6 @@
 {
   "name": "飞书下载通知",
-  "description": "下载完成后通过飞书群自定义机器人发送通知。",
+  "description": "下载完成或失败后，通过飞书群自定义机器人发送通知。",
   "settings.title": "飞书通知",
   "settings.description": "配置飞书群自定义机器人的 Webhook。",
   "settings.larkKey.title": "飞书机器人 larkKey",

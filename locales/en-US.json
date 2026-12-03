@@ -1,6 +1,6 @@
 {
   "name": "Feishu Download Notifier",
-  "description": "Send a Feishu/Lark group bot message when a Motrix download completes.",
+  "description": "Send a Feishu/Lark group bot message when a Motrix download completes or fails.",
   "settings.title": "Feishu notification",
   "settings.description": "Configure a Feishu group custom bot webhook.",
   "settings.larkKey.title": "Feishu bot larkKey",
