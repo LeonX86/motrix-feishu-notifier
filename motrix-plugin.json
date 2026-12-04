@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "leonx86.feishu-notifier",
   "name": "%name%",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "%description%",
   "author": "LeonX86",
   "homepage": "https://github.com/LeonX86/motrix-feishu-notifier",

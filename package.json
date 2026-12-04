@@ -1,6 +1,6 @@
 {
   "name": "motrix-feishu-notifier",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Motrix plugin that sends Feishu/Lark group bot notifications when a download completes or fails.",
@@ -19,14 +19,16 @@
     "validate": "motrix-plugin validate && motrix-plugin validate-host-permissions",
     "pack": "motrix-plugin pack",
     "lint": "motrix-plugin lint",
-    "check": "npm run typecheck && npm run validate && npm run pack && npm run lint",
+    "check": "npm run typecheck && npm run test && npm run validate && npm run pack && npm run lint",
     "dev": "motrix-plugin dev",
-    "version:check": "node scripts/check-version.mjs"
+    "version:check": "node scripts/check-version.mjs",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@motrix/plugin-api": "^2.2.0",
     "@motrix/plugin-cli": "^2.2.0",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
   }
 }

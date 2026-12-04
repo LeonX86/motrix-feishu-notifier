@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 - 2026-12-04
+
+- Failure notifications send only a safe error code and a fixed description;
+  raw engine messages, URLs, and credentials are never forwarded.
+- An empty `larkKey` skips the notification without throwing, so Motrix does not
+  retry the hook and later send old task names/paths to a newly configured bot.
+- Transient delivery failures still throw and retry.
+- Failure messages show `0 B` and `0.0%` when a task fails before any bytes
+  arrive.
+- Added message-formatting tests for credential redaction and zero-progress
+  output.
+
 ## 0.6.0 - 2026-12-03
 
 - Sends a Feishu/Lark group bot message when a download fails, including the

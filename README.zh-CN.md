@@ -7,7 +7,7 @@
 ## 安装
 
 1. 打开 Motrix → 插件 → 添加插件。
-2. 选择 `leonx86.feishu-notifier-0.6.0.moext`，或粘贴下载地址。
+2. 选择 `leonx86.feishu-notifier-0.7.0.moext`，或粘贴下载地址。
 3. 确认 `http` 权限。
 4. 打开插件设置，填写 `larkKey`。
 
@@ -31,7 +31,7 @@ https://open.feishu.cn/open-apis/bot/v2/hook/<key>
 大小：117.74 MB
 完成时间：2026-11-14 21:09:48
 位置：/downloads/example.zip
-来自插件 飞书下载通知 v0.6.0
+来自插件 飞书下载通知 v0.7.0
 ```
 
 下载失败时：
@@ -39,12 +39,14 @@ https://open.feishu.cn/open-apis/bot/v2/hook/<key>
 ```text
 ❌ Motrix 下载失败
 任务：example.zip
-错误：[HTTP_403] HTTP 403 Forbidden
-进度：12.34 MB / 117.74 MB（10.5%）
+错误：[DL_SERVER_ERROR] 服务器返回错误
+进度：0 B / 117.74 MB（0.0%）
 时间：2026-12-03 21:30:00
 位置：/downloads/example.zip
-来自插件 飞书下载通知 v0.6.0
+来自插件 飞书下载通知 v0.7.0
 ```
+
+失败消息只包含安全错误码和固定描述，不会发送原始引擎错误、URL 或凭据。
 
 ## 许可证
 

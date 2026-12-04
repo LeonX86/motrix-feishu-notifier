@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 const manifest = JSON.parse(readFileSync('motrix-plugin.json', 'utf8'))
-const source = readFileSync('src/index.ts', 'utf8')
+const source = readFileSync('src/version.ts', 'utf8')
 const sourceVersion = /const PLUGIN_VERSION = '([^']+)'/.exec(source)?.[1]
 const tagVersion =
   process.env.GITHUB_REF_TYPE === 'tag'
@@ -9,7 +9,7 @@ const tagVersion =
     : undefined
 
 const problems = []
-if (!sourceVersion) problems.push('PLUGIN_VERSION not found in src/index.ts')
+if (!sourceVersion) problems.push('PLUGIN_VERSION not found in src/version.ts')
 if (sourceVersion && sourceVersion !== manifest.version) {
   problems.push(`src PLUGIN_VERSION ${sourceVersion} != manifest ${manifest.version}`)
 }

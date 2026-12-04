@@ -15,9 +15,9 @@ After the first GitHub Release exists:
 The current release asset matches:
 
 ```text
-leonx86.feishu-notifier-0.6.0.moext
-sha256 4d300b91a652fb5e5b27e16e18eedc60e6e9123438ad297a38c9cb69d95fb0ce
-size   7255
+leonx86.feishu-notifier-0.7.0.moext
+sha256 e1c3df8ed9f98d30a84cc20c2ab263639ba486f115cae3b1af075ef0a7e7517c
+size   8056
 ```
 
 Use the hash and size of the GitHub Release asset. A local Windows build may

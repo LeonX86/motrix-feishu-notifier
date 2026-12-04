@@ -1,10 +1,15 @@
 import { hooks, http, config, log } from 'motrix:plugin-api'
+import { buildCompleteText, buildErrorText } from './message'
+import { PLUGIN_VERSION } from './version'
 
-const PLUGIN_NAME = '飞书下载通知'
-const PLUGIN_VERSION = '0.6.0'
 const FEISHU_HOSTS = ['open.feishu.cn', 'open.larksuite.com']
+const PERMANENT_FEISHU_CODES = new Set([19001, 19021, 19022, 19024])
 
 log.info('飞书插件已加载', { plugin: PLUGIN_VERSION })
+
+type SendResult =
+  | { status: 'sent' }
+  | { status: 'skipped'; reason: 'not-configured' | 'invalid-config' }
 
 function normalizeWebhook(value: unknown): string {
   const key = String(value ?? '').trim()
@@ -20,20 +25,6 @@ function hostOf(url: string): string {
   return match[1].split(':')[0].toLowerCase()
 }
 
-function formatBytes(value: unknown): string {
-  const bytes = Number(value)
-  if (!Number.isFinite(bytes) || bytes <= 0) return '未知'
-
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let size = bytes
-  let unit = 0
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024
-    unit += 1
-  }
-  return `${size.toFixed(unit === 0 ? 0 : 2)} ${units[unit]}`
-}
-
 async function getUtcOffset(): Promise<number> {
   try {
     const value = Number(await config.get('utcOffset'))
@@ -44,97 +35,17 @@ async function getUtcOffset(): Promise<number> {
   return 8
 }
 
-function formatTime(value: unknown, utcOffset: number): string {
-  const ms = Number(value)
-  if (!Number.isFinite(ms) || ms <= 0) return '未知'
-
-  const date = new Date(ms + utcOffset * 60 * 60 * 1000)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return [
-    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`,
-    `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`,
-  ].join(' ')
-}
-
-function versionLine(): string {
-  return `来自插件 ${PLUGIN_NAME} v${PLUGIN_VERSION}`
-}
-
-function taskName(task: any): string {
-  return String(task.name || task.filename || '未命名任务')
-    .replace(/\s+/g, ' ')
-    .slice(0, 200)
-}
-
-function taskPath(ctx: any): string {
-  const task = ctx.task || {}
-  return String(ctx.filePath || task.filePath || task.saveDir || '未知').slice(0, 500)
-}
-
-function buildText(ctx: any, utcOffset: number): string {
-  const task = ctx.task || {}
-
-  return [
-    '✅ Motrix 下载完成',
-    `任务：${taskName(task)}`,
-    `大小：${formatBytes(task.totalBytes || task.sizeWhenDone)}`,
-    `完成时间：${formatTime(task.finishedAt, utcOffset)}`,
-    `位置：${taskPath(ctx)}`,
-    versionLine(),
-  ].join('\n')
-}
-
-function formatProgress(task: any): string {
-  const downloaded = Number(task.downloadedBytes)
-  if (!Number.isFinite(downloaded) || downloaded <= 0) return ''
-
-  const total = Number(task.totalBytes || task.sizeWhenDone)
-  if (!Number.isFinite(total) || total <= 0) return formatBytes(downloaded)
-
-  const percent = Math.min(100, (downloaded / total) * 100)
-  return `${formatBytes(downloaded)} / ${formatBytes(total)}（${percent.toFixed(1)}%）`
-}
-
-function buildErrorText(ctx: any, utcOffset: number): string {
-  const task = ctx.task || {}
-  const error = ctx.error || task.error || {}
-  const code = String(error.code || '').trim()
-  const message =
-    String(error.message || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 300) || '未知错误'
-  const errorLine = code ? `[${code}] ${message}` : message
-
-  const lines = [
-    '❌ Motrix 下载失败',
-    `任务：${taskName(task)}`,
-    `错误：${errorLine}`,
-  ]
-
-  const progress = formatProgress(task)
-  if (progress) lines.push(`进度：${progress}`)
-
-  lines.push(
-    `时间：${formatTime(ctx.delivery?.occurredAt || task.updatedAt, utcOffset)}`,
-    `位置：${taskPath(ctx)}`,
-    versionLine()
-  )
-
-  return lines.join('\n')
-}
-
-async function sendText(text: string): Promise<void> {
+async function sendText(text: string): Promise<SendResult> {
   const larkKey = await config.get('larkKey')
   const url = normalizeWebhook(larkKey)
 
   if (!url) {
-    throw new Error('未配置 larkKey，请先在插件设置里填写并保存')
+    return { status: 'skipped', reason: 'not-configured' }
   }
 
   const host = hostOf(url)
   if (!FEISHU_HOSTS.includes(host)) {
-    throw new Error(`不支持的飞书域名：${host || '未知'}`)
+    return { status: 'skipped', reason: 'invalid-config' }
   }
 
   const response = await http.request({
@@ -154,8 +65,19 @@ async function sendText(text: string): Promise<void> {
   })
 
   const body: any = response.body || {}
-  const code = body.code ?? body.StatusCode
+  const rawCode = body.code ?? body.StatusCode
+  const code =
+    rawCode === undefined || rawCode === null || rawCode === ''
+      ? undefined
+      : Number(rawCode)
+
+  if (code !== undefined && PERMANENT_FEISHU_CODES.has(code)) {
+    return { status: 'skipped', reason: 'invalid-config' }
+  }
+
   if (
+    response.status === 429 ||
+    response.status >= 500 ||
     response.status < 200 ||
     response.status >= 300 ||
     (code !== undefined && code !== 0)
@@ -164,12 +86,28 @@ async function sendText(text: string): Promise<void> {
       `HTTP ${response.status} code=${code ?? '?'} body=${JSON.stringify(body).slice(0, 200)}`
     )
   }
+
+  return { status: 'sent' }
+}
+
+function logSkipped(taskId: string, label: string, reason: string) {
+  log.info(label, {
+    task: taskId,
+    reason,
+    plugin: PLUGIN_VERSION,
+  })
 }
 
 hooks.afterComplete(async (ctx: any) => {
   try {
     const utcOffset = await getUtcOffset()
-    await sendText(buildText(ctx, utcOffset))
+    const result = await sendText(buildCompleteText(ctx, utcOffset))
+
+    if (result.status === 'skipped') {
+      logSkipped(ctx.taskId, '飞书通知已跳过', result.reason)
+      return
+    }
+
     log.info('飞书通知已发送', {
       task: ctx.taskId,
       plugin: PLUGIN_VERSION,
@@ -187,7 +125,13 @@ hooks.afterComplete(async (ctx: any) => {
 hooks.onError(async (ctx: any) => {
   try {
     const utcOffset = await getUtcOffset()
-    await sendText(buildErrorText(ctx, utcOffset))
+    const result = await sendText(buildErrorText(ctx, utcOffset))
+
+    if (result.status === 'skipped') {
+      logSkipped(ctx.taskId, '飞书失败通知已跳过', result.reason)
+      return
+    }
+
     log.info('飞书失败通知已发送', {
       task: ctx.taskId,
       plugin: PLUGIN_VERSION,
