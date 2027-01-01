@@ -1,4 +1,5 @@
 import { hooks, http, config, log } from 'motrix:plugin-api'
+import { normalizeMinSizeMB, shouldNotifyBySize } from './filter'
 import { buildCompleteText, buildErrorText } from './message'
 import { PLUGIN_VERSION } from './version'
 
@@ -33,6 +34,14 @@ async function getUtcOffset(): Promise<number> {
     // ignore
   }
   return 8
+}
+
+async function getMinSizeMB(): Promise<number> {
+  try {
+    return normalizeMinSizeMB(await config.get('minSizeMB'))
+  } catch {
+    return 0
+  }
 }
 
 async function sendText(text: string): Promise<SendResult> {
@@ -100,7 +109,16 @@ function logSkipped(taskId: string, label: string, reason: string) {
 
 hooks.afterComplete(async (ctx: any) => {
   try {
-    const utcOffset = await getUtcOffset()
+    const [utcOffset, minSizeMB] = await Promise.all([
+      getUtcOffset(),
+      getMinSizeMB(),
+    ])
+
+    if (!shouldNotifyBySize(ctx?.task, minSizeMB)) {
+      logSkipped(ctx.taskId, '飞书通知已跳过', 'below-min-size')
+      return
+    }
+
     const result = await sendText(buildCompleteText(ctx, utcOffset))
 
     if (result.status === 'skipped') {

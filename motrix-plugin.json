@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "leonx86.feishu-notifier",
   "name": "%name%",
-  "version": "0.7.0",
+  "version": "0.8.1",
   "description": "%description%",
   "author": "LeonX86",
   "homepage": "https://github.com/LeonX86/motrix-feishu-notifier",
@@ -59,6 +59,13 @@
             "minimum": -12,
             "maximum": 14,
             "default": 8
+          },
+          "minSizeMB": {
+            "type": "integer",
+            "title": "%settings.minSizeMB.title%",
+            "description": "%settings.minSizeMB.description%",
+            "minimum": 0,
+            "maximum": 1048576
           }
         },
         "required": ["larkKey"],

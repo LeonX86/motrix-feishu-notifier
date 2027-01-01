@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.1 - 2027-01-01
+
+- Removes the schema default for `minSizeMB` so the numeric setting starts
+  empty and can be cleared before typing a new value. Leaving it empty or
+  setting `0` both mean no limit.
+
+## 0.8.0 - 2027-01-01
+
+- Adds the `minSizeMB` setting to skip completion notifications for files
+  smaller than the chosen size in MB. `0` (default) keeps notifying for every
+  completed download, and tasks with unknown size are still notified.
+- Failure notifications are not affected by the size threshold.
+- Adds tests for threshold normalization and completion filtering.
+
 ## 0.7.0 - 2026-12-04
 
 - Failure notifications send only a safe error code and a fixed description;

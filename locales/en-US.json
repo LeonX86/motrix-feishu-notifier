@@ -6,5 +6,7 @@
   "settings.larkKey.title": "Feishu bot larkKey",
   "settings.larkKey.description": "Paste the full webhook URL, or the key after .../hook/. Motrix's Reset button may fill encrypted text; clear the field manually.",
   "settings.utcOffset.title": "UTC offset (hours)",
-  "settings.utcOffset.description": "Default 8 (China Standard Time); use 0 for UTC."
+  "settings.utcOffset.description": "Default 8 (China Standard Time); use 0 for UTC.",
+  "settings.minSizeMB.title": "Minimum notification size (MB)",
+  "settings.minSizeMB.description": "Only send completion notifications when the file size reaches this value. Leave empty or use 0 for no limit; tasks with unknown size are still notified."
 }

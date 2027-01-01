@@ -6,5 +6,7 @@
   "settings.larkKey.title": "飞书机器人 larkKey",
   "settings.larkKey.description": "填写 Webhook 完整地址，或 .../hook/ 后面的 key。Motrix 的「重置」会回填密文，清空请手动删除。",
   "settings.utcOffset.title": "时区偏移（小时）",
-  "settings.utcOffset.description": "默认 8（中国标准时间）；UTC 填 0。"
+  "settings.utcOffset.description": "默认 8（中国标准时间）；UTC 填 0。",
+  "settings.minSizeMB.title": "最小通知大小（MB）",
+  "settings.minSizeMB.description": "仅当文件大小达到该值时发送完成通知；留空或填 0 表示不限制，大小未知时仍会通知。"
 }

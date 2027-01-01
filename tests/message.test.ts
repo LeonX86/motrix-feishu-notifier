@@ -92,7 +92,7 @@ describe('message formatting', () => {
 
   it('keeps the plugin version and completion time in the success message', () => {
     const text = buildCompleteText(makeCtx(), 8)
-    expect(text).toContain('来自插件 飞书下载通知 v0.7.0')
+    expect(text).toContain('来自插件 飞书下载通知 v0.8.1')
     expect(text).toContain('完成时间：2026-11-14 19:09:02')
   })
 })

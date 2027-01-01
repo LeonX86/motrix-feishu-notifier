@@ -1,6 +1,6 @@
 {
   "name": "motrix-feishu-notifier",
-  "version": "0.7.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "description": "Motrix plugin that sends Feishu/Lark group bot notifications when a download completes or fails.",

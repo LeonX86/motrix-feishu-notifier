@@ -20,6 +20,7 @@ const ctx = {
 beforeEach(() => {
   state.larkKey = ''
   state.utcOffset = 8
+  state.minSizeMB = 0
   state.response = { status: 200, body: { code: 0 } }
   state.requestError = null
   state.httpCalls = 0
@@ -54,5 +55,58 @@ describe('notification delivery policy', () => {
     await expect(state.afterComplete!(ctx)).resolves.toBeUndefined()
     expect(state.httpCalls).toBe(1)
     expect(state.logs.some((line) => line.includes('飞书通知已跳过'))).toBe(true)
+  })
+})
+
+describe('minimum completion size', () => {
+  const MB = 1024 * 1024
+
+  function ctxWithSize(bytes: number) {
+    return {
+      ...ctx,
+      task: {
+        ...ctx.task,
+        totalBytes: bytes,
+        sizeWhenDone: bytes,
+      },
+    }
+  }
+
+  it('skips completion notifications below the threshold', async () => {
+    state.larkKey = 'test-key'
+    state.minSizeMB = 1
+
+    await expect(state.afterComplete!(ctxWithSize(MB - 1))).resolves.toBeUndefined()
+    expect(state.httpCalls).toBe(0)
+    expect(state.logs.some((line) => line.includes('飞书通知已跳过'))).toBe(true)
+  })
+
+  it('sends completion notifications at or above the threshold', async () => {
+    state.larkKey = 'test-key'
+    state.minSizeMB = 1
+
+    await expect(state.afterComplete!(ctxWithSize(MB))).resolves.toBeUndefined()
+    expect(state.httpCalls).toBe(1)
+
+    state.httpCalls = 0
+    await expect(state.afterComplete!(ctxWithSize(2 * MB))).resolves.toBeUndefined()
+    expect(state.httpCalls).toBe(1)
+  })
+
+  it('still sends when the completion size is unknown', async () => {
+    state.larkKey = 'test-key'
+    state.minSizeMB = 100
+
+    await expect(state.afterComplete!(ctxWithSize(0))).resolves.toBeUndefined()
+    expect(state.httpCalls).toBe(1)
+  })
+
+  it('does not filter failure notifications by size', async () => {
+    state.larkKey = 'test-key'
+    state.minSizeMB = 100
+
+    await expect(state.onError!(ctxWithSize(1024))).resolves.toBeUndefined()
+    expect(state.httpCalls).toBe(1)
+    expect(state.logs.some((line) => line.includes('飞书失败通知已发送'))).toBe(true)
   })
 })
